@@ -22,15 +22,21 @@
   .cust button:active { background:#ffedd5; }
   #msg { text-align:center; font-size:15px; color:var(--muted); min-height:18px; margin-top:12px; }
   #msg.err { color:#b91c1c; }
+  #modeNote { text-align:center; font-size:13px; color:var(--muted); margin-top:6px; }
+  #modeNote a { color:var(--muted); }
+  h2 { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h2>店員操作</h2>
-  <div class="grid" id="staff"></div>
-  <h2>客人</h2>
+  <div id="staffBox" hidden>
+    <h2>店員操作</h2>
+    <div class="grid" id="staff"></div>
+  </div>
+  <h2 id="custTitle">請選擇需要的服務</h2>
   <div class="grid cust" id="cust"></div>
   <div id="msg">載入中…</div>
+  <div id="modeNote"></div>
 </div>
 
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -64,6 +70,34 @@
   }
   render(STAFF, document.getElementById('staff'));
   render(CUST, document.getElementById('cust'));
+
+  // 店員模式：店員長按標題 1 秒切換，記在這支手機上（只影響畫面；權限由系統判斷）
+  const KEY = 'panelStaffMode';
+  const getMode = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
+  const setMode = on => { try { on ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (e) {} };
+  const note = document.getElementById('modeNote');
+  function applyMode() {
+    const on = getMode();
+    document.getElementById('staffBox').hidden = !on;
+    document.getElementById('custTitle').textContent = on ? '客人按鈕' : '請選擇需要的服務';
+    note.textContent = '';
+    if (on) {
+      const a = document.createElement('a'); a.href = '#'; a.textContent = '店員模式（點此切回客人畫面）';
+      a.addEventListener('click', ev => { ev.preventDefault(); setMode(false); applyMode(); });
+      note.appendChild(a);
+    }
+  }
+  let pressTimer = null;
+  const title = document.getElementById('custTitle');
+  const startPress = () => { pressTimer = setTimeout(() => { setMode(!getMode()); applyMode(); }, 1000); };
+  const endPress = () => { clearTimeout(pressTimer); };
+  title.addEventListener('touchstart', startPress, { passive: true });
+  title.addEventListener('touchend', endPress);
+  title.addEventListener('touchcancel', endPress);
+  title.addEventListener('mousedown', startPress);
+  title.addEventListener('mouseup', endPress);
+  title.addEventListener('mouseleave', endPress);
+  applyMode();
 
   async function send(text) {
     if (!ready || busy) return;

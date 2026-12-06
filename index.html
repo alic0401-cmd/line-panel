@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>帳務操作面板</title>
+<!-- 版權所有：彩晶投注站 -->
+<style>
+  :root { --bg:#f4f5f7; --ink:#1f2937; --muted:#6b7280; --cust:#f97316; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:16px/1.4 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .wrap { padding:12px 12px 20px; max-width:520px; margin:0 auto; }
+  h2 { font-size:13px; color:var(--muted); font-weight:600; margin:10px 2px 8px; }
+  .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  button { border:0; border-radius:14px; padding:12px 4px 10px; background:#fff; color:var(--ink);
+           display:flex; flex-direction:column; align-items:center; gap:6px; font-size:14px; font-weight:600;
+           box-shadow:0 1px 2px rgba(0,0,0,.08); min-height:78px; cursor:pointer; }
+  button:active { transform:scale(.96); background:#eef2ff; }
+  button img { width:34px; height:34px; }
+  .cust button { background:#fff7ed; color:#9a3412; }
+  .cust button:active { background:#ffedd5; }
+  #msg { text-align:center; font-size:13px; color:var(--muted); min-height:18px; margin-top:12px; }
+  #msg.err { color:#b91c1c; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>店員操作</h2>
+  <div class="grid" id="staff"></div>
+  <h2>客人</h2>
+  <div class="grid cust" id="cust"></div>
+  <div id="msg">載入中…</div>
+</div>
+
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+{
+  const LIFF_ID = '2013022701-y7DrL0ez';
+  // [按鈕文字, 送出的文字, 圖示]
+  const STAFF = [
+    ['已下注','已下注','done'], ['投注','投注','bet'], ['派彩','派彩','payout'], ['退水','退水','rebate'],
+    ['入金','入金','deposit'], ['出金','出金','withdraw'], ['修改','修改','edit'], ['撤銷','撤銷','undo'],
+    ['明細','明細','history'], ['餘額','餘額','c_balance'],
+  ];
+  const CUST = [
+    ['幫我投注','幫我投注','c_bet'], ['幫我派彩','幫我派彩','c_payout'],
+    ['幫我退水','幫我退水','c_rebate'], ['查餘額','餘額','c_balance'],
+  ];
+  const msg = document.getElementById('msg');
+  const say = (t, err) => { msg.textContent = t; msg.className = err ? 'err' : ''; };
+  let ready = false, busy = false;
+
+  function render(list, el) {
+    for (const [label, text, icon] of list) {
+      const b = document.createElement('button');
+      const img = document.createElement('img');
+      img.src = 'icons/' + icon + '.png'; img.alt = '';
+      const s = document.createElement('span'); s.textContent = label;
+      b.append(img, s);
+      b.addEventListener('click', () => send(text));
+      el.appendChild(b);
+    }
+  }
+  render(STAFF, document.getElementById('staff'));
+  render(CUST, document.getElementById('cust'));
+
+  async function send(text) {
+    if (!ready || busy) return;
+    busy = true; say('送出中…');
+    try {
+      await liff.sendMessages([{ type: 'text', text }]);
+      liff.closeWindow();
+    } catch (e) {
+      say('送出失敗：' + (e && e.message ? e.message : e), true);
+    } finally { busy = false; }
+  }
+
+  liff.init({ liffId: LIFF_ID }).then(() => {
+    if (!liff.isInClient()) { say('請在 LINE 群組裡點公告的連結開啟', true); return; }
+    const ctx = liff.getContext() || {};
+    if (!['group', 'room', 'utou'].includes(ctx.type)) { say('請從群組聊天室開啟這個面板', true); return; }
+    ready = true; say('點一下就會送到群組');
+  }).catch(e => say('初始化失敗：' + (e && e.message ? e.message : e), true));
+}
+</script>
+</body>
+</html>
